@@ -1,0 +1,55 @@
+name: Build PixelPro Camera Full AI APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-full-ai-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download Real On-Device AI Models (.tflite)
+        run: |
+          mkdir -p app/src/main/assets/models
+          echo "Downloading official Google MediaPipe / TFLite vision models..."
+          curl -fsSL -o app/src/main/assets/models/selfie_segmenter.tflite             https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite
+          curl -fsSL -o app/src/main/assets/models/selfie_multiclass_256x256.tflite             https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          curl -fsSL -o app/src/main/assets/models/deeplab_v3.tflite             https://storage.googleapis.com/mediapipe-models/image_segmenter/deeplab_v3/float32/latest/deeplab_v3.tflite
+          curl -fsSL -o app/src/main/assets/models/hair_segmenter.tflite             https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/latest/hair_segmenter.tflite
+          ls -lh app/src/main/assets/models/
+
+      - name: Generate 20 Real 33x33x33 3D Cinema .cube LUT Packs
+        run: |
+          python3 scripts/generate_cinema_luts.py
+          ls -lh app/src/main/assets/models/lut_pack_cinema/
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Full AI Debug APK (OpenCV + TFLite + ML Kit + 3D LUTs)
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Show Final APK Size
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload PixelPro Camera Full AI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelProCamera-FullAI-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

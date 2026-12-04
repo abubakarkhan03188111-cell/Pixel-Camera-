@@ -1,0 +1,3 @@
+-keepattributes *Annotation*
+-keep class com.pixelpro.camera.model.** { *; }
+-keep class com.pixelpro.camera.data.** { *; }
